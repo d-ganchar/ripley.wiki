@@ -8,7 +8,8 @@ How to install:
 $ pip install ripley
 ```
 
-Examples use the following [docker-compose files](https://github.com/d-ganchar/ripley/wiki/Docker-compose-files)
+- [Clickhouse examples](https://github.com/d-ganchar/ripley/wiki/Clickhouse) requires [clickhouse-driver](https://pypi.org/project/clickhouse-driver/)
+- Examples use the following [docker-compose files](https://github.com/d-ganchar/ripley/wiki/Docker-compose-files)
 
 How to init:
 
@@ -39,8 +40,6 @@ dictConfig({
 client = Client(host='localhost', port=9000, user='default', password='', database='default')
 clickhouse = from_clickhouse(client)
 ```
-
-- [Clickhouse examples](https://github.com/d-ganchar/ripley/wiki/Clickhouse) requires [clickhouse-driver](https://pypi.org/project/clickhouse-driver/) / `pip install clickhouse-driver`
 
 ### Environment Variables
 

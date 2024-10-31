@@ -1,5 +1,3 @@
-# Ripley
-
 > At one point in my life I worked with [Clickhouse](https://clickhouse.com/) and I had many routine tasks related to various data manipulations and database structures. 
 These tasks were related to recalculations, one time data transfers / scripting / pipelines, legacy, research, 
 analytics etc. I started this package just for fun.

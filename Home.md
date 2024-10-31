@@ -40,7 +40,7 @@ client = Client(host='localhost', port=9000, user='default', password='', databa
 clickhouse = from_clickhouse(client)
 ```
 
-- [Clickhouse examples](../Clickhouse) requires [clickhouse-driver](https://pypi.org/project/clickhouse-driver/) / `pip install clickhouse-driver`
+- [Clickhouse examples](https://github.com/d-ganchar/ripley/wiki/Clickhouse) requires [clickhouse-driver](https://pypi.org/project/clickhouse-driver/) / `pip install clickhouse-driver`
 
 ### Environment Variables
 

@@ -1,7 +1,7 @@
 ### Repartition
 
 ```python
-# docker-compose -f clickhouse_v1.yml up -d
+# $ docker-compose -f clickhouse_v1.yml up -d
 
 # let's say we have a table without partitions
 client.execute("""CREATE OR REPLACE TABLE default.events (
@@ -58,7 +58,8 @@ SETTINGS {}
 
 ### Replace Partitions
 ```python
-# docker-compose -f clickhouse_v1.yml up -d
+# $ docker-compose -f clickhouse_v1.yml up -d
+
 client.execute("""CREATE OR REPLACE TABLE default.events (
   value String,
   day Date
@@ -89,4 +90,48 @@ Logs:
 2024-10-31 17:08:54,085 [INFO] ripley: ALTER TABLE default.events REPLACE PARTITION '2024-01-01' FROM default.fixed_events
 SETTINGS {}
 2024-10-31 17:08:54,089 [INFO] root: [('NEW_VALUE', datetime.date(2024, 1, 1))]
+```
+
+### S3 sync
+```python
+# $ pip install boto3==1.35.43
+# $ docker-compose -f clickhouse_v1.yml up -d
+import os
+import boto3
+from ripley.clickhouse_models.s3_settings import ClickhouseS3SettingsModel
+
+client.execute("""CREATE OR REPLACE TABLE default.calculated_data (value String, day Date)
+ENGINE MergeTree() ORDER BY day AS (SELECT 'field_value', '2024-01-01')""")
+
+os.environ['AWS_ACCESS_KEY_ID'] = 'ripley_key'
+os.environ['AWS_SECRET_ACCESS_KEY'] = 'ripley_secret'
+aws = boto3.client('s3', endpoint_url='https://localhost:9001', region_name='us-east-1', use_ssl=False, verify=False)
+aws.create_bucket(Bucket='ripley')
+
+settings = ClickhouseS3SettingsModel(url='http://localhost:9001/ripley/ripley_s3_test4')
+from_table = clickhouse.get_system_protocol().get_table_by_name('calculated_data')
+
+# insert to s3
+clickhouse.get_table_protocol().insert_table_to_s3(table=from_table, s3_settings=settings)
+# create an empty table
+new_table = clickhouse.get_table_protocol().create_table_as(from_table=from_table, table='data_from_s3')
+# insert from s3
+clickhouse.get_table_protocol().insert_from_s3(new_table, s3_settings=settings)
+logging.info(client.execute('SELECT * FROM data_from_s3'))
+```
+
+Logs:
+```text
+2024-10-31 17:30:09,320 [INFO] ripley: INSERT INTO FUNCTION s3('http://localhost:9001/ripley/ripley_s3_test4', '*', '*', 'CSV', 'auto') SELECT * FROM default.calculated_data
+SETTINGS {}
+2024-10-31 17:30:09,361 [INFO] ripley: 
+CREATE TABLE default.data_from_s3
+engine = MergeTree
+ORDER BY day
+AS default.calculated_data
+
+SETTINGS {}
+2024-10-31 17:30:09,373 [INFO] ripley: INSERT INTO default.data_from_s3 SELECT * FROM s3('http://localhost:9001/ripley/ripley_s3_test4', '*', '*', 'CSV', 'auto')
+SETTINGS {}
+2024-10-31 17:30:09,384 [INFO] root: [('field_value', datetime.date(2024, 1, 1))]
 ```

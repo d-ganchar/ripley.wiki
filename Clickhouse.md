@@ -9,8 +9,7 @@ client.execute("""CREATE OR REPLACE TABLE default.events (
       name String,
       day Date
 )
-ENGINE MergeTree()
-ORDER BY name AS (
+ENGINE MergeTree() ORDER BY name AS (
     SELECT rowNumberInAllBlocks()                           AS value,
            if(modulo(value, 3), 'name1', 'name2')           AS name,
            if(modulo(value, 3), '2024-01-01', '2025-01-01') AS day
@@ -55,4 +54,39 @@ SETTINGS {}
 SETTINGS {}
 2024-10-31 16:33:54,383 [INFO] ripley: RENAME TABLE maintenance.new_events TO default.events
 SETTINGS {}
+```
+
+### Replace Partitions
+```python
+# docker-compose -f clickhouse_v1.yml up -d
+client.execute("""CREATE OR REPLACE TABLE default.events (
+  value String,
+  day Date
+)
+ENGINE MergeTree() ORDER BY value PARTITION BY day AS (SELECT 'old_value', '2024-01-01')""")
+
+client.execute("""CREATE OR REPLACE TABLE default.fixed_events (
+  value String,
+  day Date
+)
+ENGINE MergeTree() ORDER BY value PARTITION BY day AS (SELECT 'NEW_VALUE', '2024-01-01')""")
+
+tables = clickhouse.get_table_protocol()
+prod_table = clickhouse.get_system_protocol().get_table_by_name('events')
+fixed_table = clickhouse.get_system_protocol().get_table_by_name('fixed_events')
+for partition in clickhouse.get_system_protocol().get_table_partitions(fixed_table.name):
+    clickhouse.get_partition_protocol().replace_partition(
+        from_table=fixed_table,
+        to_table=prod_table,
+        partition=partition.partition,
+    )
+
+logging.info(client.execute('SELECT * FROM default.events'))
+```
+
+Logs:
+```text
+2024-10-31 17:08:54,085 [INFO] ripley: ALTER TABLE default.events REPLACE PARTITION '2024-01-01' FROM default.fixed_events
+SETTINGS {}
+2024-10-31 17:08:54,089 [INFO] root: [('NEW_VALUE', datetime.date(2024, 1, 1))]
 ```

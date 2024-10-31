@@ -8,7 +8,7 @@ How to install:
 $ pip install ripley
 ```
 
-Examples use the following [docker-compose files](../Docker-compose-files)
+Examples use the following [docker-compose files](https://github.com/d-ganchar/ripley/wiki/Docker-compose-files)
 
 How to init:
 

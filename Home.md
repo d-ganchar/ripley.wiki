@@ -8,7 +8,9 @@ How to install:
 $ pip install ripley
 ```
 
-- [Clickhouse examples](./Clickhouse)
+Examples use the following [docker-compose files](../Docker-compose-files)
+
+- [Clickhouse examples](../Clickhouse)
 
 ### Environment Variables
 

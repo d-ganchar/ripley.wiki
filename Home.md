@@ -10,9 +10,7 @@ How to install:
 $ pip install ripley
 ```
 
-### Examples
-
-- [Clickhouse](./Clickhouse)
+- [Clickhouse examples](./Clickhouse)
 
 ### Environment Variables
 

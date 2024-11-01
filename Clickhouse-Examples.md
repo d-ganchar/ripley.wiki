@@ -65,8 +65,6 @@ clickhouse = from_clickhouse(Client(host='localhost', port=9000, user='default',
 ### Repartition
 
 ```python
-# $ docker-compose -f clickhouse_v1.yml up -d
-
 # let's say we have a table without partitions
 clickhouse.execute("""CREATE OR REPLACE TABLE default.events (
       value UInt64,
@@ -119,8 +117,6 @@ SETTINGS {}
 
 ### Replace Partitions
 ```python
-# $ docker-compose -f clickhouse_v1.yml up -d
-
 clickhouse.execute("""CREATE OR REPLACE TABLE default.events (
   value String,
   day Date
@@ -153,9 +149,19 @@ SETTINGS {}
 ```
 
 ### S3 sync
+
+Example requires `boto3`:
+
+```bash
+$ pip install boto3==1.35.43
+``` 
+
+Environment Variables:
+
+- `AWS_ACCESS_KEY_ID` - see [s3(path, [aws_access_key_id, aws_secret_access_key,]](https://clickhouse.com/docs/en/integrations/s3)
+- `AWS_SECRET_ACCESS_KEY` - see [s3(path, [aws_access_key_id, aws_secret_access_key,]](https://clickhouse.com/docs/en/integrations/s3)
+
 ```python
-# $ pip install boto3==1.35.43
-# $ docker-compose -f clickhouse_v1.yml up -d
 import os
 import boto3
 from ripley.clickhouse_models.s3_settings import ClickhouseS3SettingsModel
@@ -195,3 +201,5 @@ SETTINGS {}
 SETTINGS {}
 2024-10-31 17:30:09,384 [INFO] root: [('field_value', datetime.date(2024, 1, 1))]
 ```
+
+For more information see [ClickhouseProtocol](https://github.com/d-ganchar/ripley/blob/main/ripley/_protocols/clickhouse.py) and [Clickhouse Tests](https://github.com/d-ganchar/ripley/tree/main/tests/clickhouse)

@@ -1,3 +1,32 @@
+### Ripley init
+
+```python
+import logging
+from logging.config import dictConfig
+from clickhouse_driver import Client
+from ripley import from_clickhouse
+
+# enable logging
+dictConfig({
+    'version': 1,
+    'formatters': {'standard': {'format': '%(asctime)s [%(levelname)s] %(name)s: %(message)s'}},
+    'handlers': {
+        'default': {
+            'level': 'INFO',
+            'formatter': 'standard',
+            'class': 'logging.StreamHandler',
+            'stream': 'ext://sys.stdout',
+        },
+    },
+    'loggers': {
+        '': {'handlers': ['default'], 'level': 'INFO'},
+        'ripley': {'propagate': True},
+    }
+})
+
+clickhouse = from_clickhouse(Client(host='localhost', port=9000, user='default', password='', database='default'))
+```
+
 ### Repartition
 
 ```python

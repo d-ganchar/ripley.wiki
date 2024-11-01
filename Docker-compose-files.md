@@ -1,5 +1,7 @@
 ### clickhouse_v1.yml
 
+2 services: Clickhouse + Minio(alternative to AWS S3)
+
 ```yml
 version: '3.8'
 

@@ -4,7 +4,7 @@
 # $ docker-compose -f clickhouse_v1.yml up -d
 
 # let's say we have a table without partitions
-client.execute("""CREATE OR REPLACE TABLE default.events (
+clickhouse.execute("""CREATE OR REPLACE TABLE default.events (
       value UInt64,
       name String,
       day Date
@@ -16,24 +16,21 @@ ENGINE MergeTree() ORDER BY name AS (
       FROM generateRandom('a Array(Int8), d Decimal32(4), c Tuple(DateTime64(3), UUID)', 1, 1, 1)
  LIMIT 1000)""")
 
-tables = clickhouse.get_table_protocol()
-system = clickhouse.get_system_protocol()
-old_table = system.get_table_by_name('events')
-
-clickhouse.get_db_protocol().create_db('maintenance')
+old_table = clickhouse.get_table_by_name('events')
+clickhouse.create_db('maintenance')
 
 # create new table without data with partitions by day
-new_table = tables.create_table_as(from_table=old_table, table='new_events', db='maintenance', partition_by=['day'])
+new_table = clickhouse.create_table_as(from_table=old_table, table='new_events', db='maintenance', partition_by=['day'])
 # insert data to new table
-tables.insert_from_table(old_table, new_table)
+clickhouse.insert_from_table(old_table, new_table)
 
 # check partitions
-for partition in system.get_table_partitions(table='new_events', db='maintenance'):
+for partition in clickhouse.get_table_partitions(table='new_events', db='maintenance'):
     logging.info('table %s, partition %s', partition.table, partition.partition)
 
 # replace tables
-tables.rename_table(table=old_table, new_name='old_events', db='maintenance')
-tables.rename_table(table=new_table, new_name='events')
+clickhouse.rename_table(table=old_table, new_name='old_events', db='maintenance')
+clickhouse.rename_table(table=new_table, new_name='events')
 ```
 Logs:
 
@@ -60,29 +57,28 @@ SETTINGS {}
 ```python
 # $ docker-compose -f clickhouse_v1.yml up -d
 
-client.execute("""CREATE OR REPLACE TABLE default.events (
+clickhouse.execute("""CREATE OR REPLACE TABLE default.events (
   value String,
   day Date
 )
 ENGINE MergeTree() ORDER BY value PARTITION BY day AS (SELECT 'old_value', '2024-01-01')""")
 
-client.execute("""CREATE OR REPLACE TABLE default.fixed_events (
+clickhouse.execute("""CREATE OR REPLACE TABLE default.fixed_events (
   value String,
   day Date
 )
 ENGINE MergeTree() ORDER BY value PARTITION BY day AS (SELECT 'NEW_VALUE', '2024-01-01')""")
 
-tables = clickhouse.get_table_protocol()
-prod_table = clickhouse.get_system_protocol().get_table_by_name('events')
-fixed_table = clickhouse.get_system_protocol().get_table_by_name('fixed_events')
-for partition in clickhouse.get_system_protocol().get_table_partitions(fixed_table.name):
-    clickhouse.get_partition_protocol().replace_partition(
+prod_table = clickhouse.get_table_by_name('events')
+fixed_table = clickhouse.get_table_by_name('fixed_events')
+for partition in clickhouse.get_table_partitions(fixed_table.name):
+    clickhouse.replace_partition(
         from_table=fixed_table,
         to_table=prod_table,
         partition=partition.partition,
     )
 
-logging.info(client.execute('SELECT * FROM default.events'))
+logging.info(clickhouse.execute('SELECT * FROM default.events'))
 ```
 
 Logs:
@@ -100,7 +96,7 @@ import os
 import boto3
 from ripley.clickhouse_models.s3_settings import ClickhouseS3SettingsModel
 
-client.execute("""CREATE OR REPLACE TABLE default.calculated_data (value String, day Date)
+clickhouse.execute("""CREATE OR REPLACE TABLE default.calculated_data (value String, day Date)
 ENGINE MergeTree() ORDER BY day AS (SELECT 'field_value', '2024-01-01')""")
 
 os.environ['AWS_ACCESS_KEY_ID'] = 'ripley_key'
@@ -109,15 +105,15 @@ aws = boto3.client('s3', endpoint_url='https://localhost:9001', region_name='us-
 aws.create_bucket(Bucket='ripley')
 
 settings = ClickhouseS3SettingsModel(url='http://localhost:9001/ripley/ripley_s3_test4')
-from_table = clickhouse.get_system_protocol().get_table_by_name('calculated_data')
+from_table = clickhouse.get_table_by_name('calculated_data')
 
 # insert to s3
-clickhouse.get_table_protocol().insert_table_to_s3(table=from_table, s3_settings=settings)
+clickhouse.insert_table_to_s3(table=from_table, s3_settings=settings)
 # create an empty table
-new_table = clickhouse.get_table_protocol().create_table_as(from_table=from_table, table='data_from_s3')
+new_table = clickhouse.create_table_as(from_table=from_table, table='data_from_s3')
 # insert from s3
-clickhouse.get_table_protocol().insert_from_s3(new_table, s3_settings=settings)
-logging.info(client.execute('SELECT * FROM data_from_s3'))
+clickhouse.insert_from_s3(new_table, s3_settings=settings)
+logging.info(clickhouse.execute('SELECT * FROM data_from_s3'))
 ```
 
 Logs:

@@ -8,38 +8,8 @@ How to install:
 $ pip install ripley
 ```
 
-- [Clickhouse examples](https://github.com/d-ganchar/ripley/wiki/Clickhouse) requires [clickhouse-driver](https://pypi.org/project/clickhouse-driver/)
 - Examples use the following [docker-compose files](https://github.com/d-ganchar/ripley/wiki/Docker-compose-files)
-
-How to init:
-
-```python
-import logging
-from logging.config import dictConfig
-from clickhouse_driver import Client
-from ripley import from_clickhouse
-
-# enable logging
-dictConfig({
-    'version': 1,
-    'formatters': {'standard': {'format': '%(asctime)s [%(levelname)s] %(name)s: %(message)s'}},
-    'handlers': {
-        'default': {
-            'level': 'INFO',
-            'formatter': 'standard',
-            'class': 'logging.StreamHandler',
-            'stream': 'ext://sys.stdout',
-        },
-    },
-    'loggers': {
-        '': {'handlers': ['default'], 'level': 'INFO'},
-        'ripley': {'propagate': True},
-    }
-})
-
-client = Client(host='localhost', port=9000, user='default', password='', database='default')
-clickhouse = from_clickhouse(client)
-```
+- [Clickhouse examples](https://github.com/d-ganchar/ripley/wiki/Clickhouse) requires [clickhouse-driver](https://pypi.org/project/clickhouse-driver/)
 
 ### Environment Variables
 

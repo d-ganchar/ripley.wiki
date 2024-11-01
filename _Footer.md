@@ -1,0 +1,1 @@
+For more information see [ClickhouseProtocol](https://github.com/d-ganchar/ripley/blob/main/ripley/_protocols/clickhouse.py) and [Clickhouse Tests](https://github.com/d-ganchar/ripley/tree/main/tests/clickhouse)

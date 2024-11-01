@@ -6,14 +6,8 @@ How to install:
 
 ```bash
 $ pip install ripley
+$ pip install clickhouse-driver
 ```
 
-- Examples use the following [docker-compose files](https://github.com/d-ganchar/ripley/wiki/Docker-compose-files)
-- [Clickhouse examples](https://github.com/d-ganchar/ripley/wiki/Clickhouse) requires [clickhouse-driver](https://pypi.org/project/clickhouse-driver/)
-
-### Environment Variables
-
-| Name | Description |
-| ------ | ------ |
-| AWS_ACCESS_KEY_ID  | see [Integrating S3](https://clickhouse.com/docs/en/integrations/s3) and `ClickhouseS3SettingsModel` |
-| AWS_SECRET_ACCESS_KEY | see [Integrating S3](https://clickhouse.com/docs/en/integrations/s3) and `ClickhouseS3SettingsModel`  |
+See: 
+- [Clickhouse Examples](https://github.com/d-ganchar/ripley/wiki/Clickhouse-Examples)

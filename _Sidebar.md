@@ -1,0 +1,1 @@
+[![ripley info](https://img.shields.io/badge/Package-Info-blue?logo=hackthebox)](https://d-ganchar.github.io/ripley.html)

@@ -278,7 +278,7 @@ $ docker-compose up -d
 
 Open `http://localhost:8080/`, use `admin` / `admin` to login. Enable and run `ripley_example`:
 
-![pipeline](https://img001.prntscr.com/file/img001/P_zBE8YzRMOE7RUcoJJ23A.png)
-![logs1](https://img001.prntscr.com/file/img001/MML5aZZbRsCB47II0WvBbg.png)
-![logs2](https://img001.prntscr.com/file/img001/bzpwtPBeRtuN-2QmqNHC1w.png)
-![logs3](https://img001.prntscr.com/file/img001/CQ4b88nLT4S4_6HdSszjvQ.png)
+<a href="https://img001.prntscr.com/file/img001/P_zBE8YzRMOE7RUcoJJ23A.png" target="_blank">![pipeline](https://img001.prntscr.com/file/img001/P_zBE8YzRMOE7RUcoJJ23A.png)</a>
+<a href="https://img001.prntscr.com/file/img001/MML5aZZbRsCB47II0WvBbg.png" target="_blank">![logs1](https://img001.prntscr.com/file/img001/MML5aZZbRsCB47II0WvBbg.png)</a>
+<a href="https://img001.prntscr.com/file/img001/bzpwtPBeRtuN-2QmqNHC1w.png" target="_blank">![logs2](https://img001.prntscr.com/file/img001/bzpwtPBeRtuN-2QmqNHC1w.png)</a>
+<a href="https://img001.prntscr.com/file/img001/CQ4b88nLT4S4_6HdSszjvQ.png" target="_blank">![logs3](https://img001.prntscr.com/file/img001/CQ4b88nLT4S4_6HdSszjvQ.png)</a>

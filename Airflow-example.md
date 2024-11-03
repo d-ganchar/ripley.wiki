@@ -130,7 +130,7 @@ from ripley import from_clickhouse
 from ripley.clickhouse_models.s3_settings import ClickhouseS3SettingsModel
 
 
-class AbstractRipleyOperator(metaclass=abc.ABCMeta):
+class AbstractRipleyCall(metaclass=abc.ABCMeta):
     def __init__(self, ti: TaskInstance = None, params: dict = None) -> None:
         self._ti = ti
         self._params = params or {}
@@ -168,11 +168,11 @@ class AbstractRipleyOperator(metaclass=abc.ABCMeta):
         return self._params['logical_date']
 
     @classmethod
-    def air_runner(cls: Type['AbstractRipleyOperator'], ti: TaskInstance = None, **kwargs: Dict) -> Any:
+    def air_runner(cls: Type['AbstractRipleyCall'], ti: TaskInstance = None, **kwargs: Dict) -> Any:
         return cls(ti, kwargs).run()
 
 
-class InitExampleStructure(AbstractRipleyOperator):
+class InitExampleStructure(AbstractRipleyCall):
     def run(self) -> Any:
         for bucket in self._s3.list_buckets().get('Buckets', []):
             bucket_name = bucket['Name']
@@ -195,7 +195,7 @@ class InitExampleStructure(AbstractRipleyOperator):
         ENGINE MergeTree() ORDER BY value PARTITION BY day AS (SELECT 'old_value', '{self.logical_date.date()}')""")
 
 
-class CalculateEvents(AbstractRipleyOperator):
+class CalculateEvents(AbstractRipleyCall):
     def run(self) -> Any:
         from_table = self._clickhouse.get_table_by_name('events')
         self._clickhouse.create_table_as(
@@ -209,7 +209,7 @@ class CalculateEvents(AbstractRipleyOperator):
         self._clickhouse.exec(sql)
 
 
-class UploadEventsToS3(AbstractRipleyOperator):
+class UploadEventsToS3(AbstractRipleyCall):
     def run(self) -> Any:
         # get connections params etc. hardcoded for example...
         # clickhouse_connection = DbApiHook.get_connection('s3')
@@ -223,7 +223,7 @@ class UploadEventsToS3(AbstractRipleyOperator):
         self._clickhouse.insert_table_to_s3(table=to_s3_table, s3_settings=settings)
 
 
-class FixProductionEvents(AbstractRipleyOperator):
+class FixProductionEvents(AbstractRipleyCall):
     def run(self) -> Any:
         prod_table = self._clickhouse.get_table_by_name('events')
         fixed_table = self._clickhouse.get_table_by_name('fixed_events', 'maintenance')

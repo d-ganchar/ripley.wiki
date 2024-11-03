@@ -62,7 +62,7 @@ dictConfig({
 clickhouse = from_clickhouse(Client(host='localhost', port=9000, user='default', password='', database='default'))
 ```
 
-### Repartition
+### Repartitioning
 
 ```python
 # let's say we have a table with incorrect partitioning

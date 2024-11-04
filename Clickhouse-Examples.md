@@ -314,3 +314,12 @@ You can use the next `Environment variables` for remote settings:
 - `RIPLEY_REMOTE_CLICKHOUSE_TABLE`
 - `RIPLEY_REMOTE_CLICKHOUSE_USER`
 - `RIPLEY_REMOTE_CLICKHOUSE_PASSWORD`
+
+### How to use [settings](https://clickhouse.com/docs/en/operations/settings/settings)
+
+```python
+clickhouse.set_settings({'max_memory_usage': 1})
+print(clickhouse.settings)  # {'max_memory_usage': 1}
+clickhouse.skip_settings()
+print(clickhouse.settings)  # {}
+```

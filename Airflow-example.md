@@ -10,7 +10,8 @@ Files structure:
 └── entrypoint.sh
 ```
 
-docker-compose.yml:
+<details>
+  <summary>docker-compose.yml</summary>
 
 ```yml
 version: '3'
@@ -81,8 +82,11 @@ services:
       - MINIO_ROOT_PASSWORD=ripley_secret
 
 ```
+</details>
 
-Dockerfile:
+<details>
+  <summary>Dockerfile</summary>
+
 ```Dockerfile
 FROM apache/airflow:2.8.0
 
@@ -97,8 +101,11 @@ RUN chmod +x /entrypoint.sh
 USER airflow
 ENTRYPOINT ["/entrypoint.sh"]
 ```
+</details>
 
-entrypoint.sh:
+<details>
+  <summary>entrypoint.sh</summary>
+
 ```bash
 #!/usr/bin/env bash
 airflow db init
@@ -112,6 +119,7 @@ airflow users create \
 
 exec airflow "$1"
 ```
+</details>
 
 Dag example(`dags/ripley_example.py`):
 ```python

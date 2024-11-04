@@ -1,6 +1,8 @@
 ### Docker compose
 
-Use the following `docker-compose.yml` for examples. _2 services: Clickhouse + Minio(alternative to AWS S3)_:
+<details>
+  <summary>docker-compose.yml for examples. 2 services: Clickhouse + Minio(alternative to AWS S3)</summary>
+
 ```yml
 version: '3.8'
 
@@ -29,11 +31,13 @@ services:
     environment:
       - MINIO_ROOT_USER=ripley_key
       - MINIO_ROOT_PASSWORD=ripley_secret
-```
-
-
+  ```
+</details>
 
 ### Ripley init
+
+<details>
+  <summary>how to init clickhouse</summary>
 
 ```python
 import logging
@@ -61,6 +65,7 @@ dictConfig({
 
 clickhouse = from_clickhouse(Client(host='localhost', port=9000, user='default', password='', database='default'))
 ```
+</details>
 
 ### Repartitioning
 
@@ -94,7 +99,9 @@ for partition in clickhouse.get_table_partitions(table='new_events', db='mainten
 clickhouse.rename_table(table=old_table, new_name='old_events', db='maintenance')
 clickhouse.rename_table(table=new_table, new_name='events')
 ```
-Logs:
+
+<details>
+  <summary>Logs</summary>
 
 ```log
 2024-11-02 13:32:10,189 [INFO] ripley: CREATE DATABASE IF NOT EXISTS maintenance
@@ -116,6 +123,7 @@ SETTINGS {}
 2024-11-02 13:32:10,219 [INFO] ripley: RENAME TABLE maintenance.new_events TO default.events
 SETTINGS {}
 ```
+</details>
 
 ### Replace Partitions
 ```python
@@ -143,12 +151,15 @@ for partition in clickhouse.get_table_partitions(fixed_table.name):
 logging.info(clickhouse.exec('SELECT * FROM default.events'))
 ```
 
-Logs:
+<details>
+  <summary>Logs</summary>
+
 ```text
 2024-11-02 13:34:35,903 [INFO] ripley: ALTER TABLE default.events REPLACE PARTITION '2024-01-01' FROM default.fixed_events
 SETTINGS {}
 2024-11-02 13:34:35,906 [INFO] root: [('NEW_VALUE', datetime.date(2024, 1, 1))]
 ```
+</details>
 
 ### S3 sync
 
@@ -212,7 +223,9 @@ new_table = clickhouse.get_table_by_name(new_table.name, new_table.database)
 logging.info('%s.%s records: %s', new_table.database, new_table.name, new_table.total_rows)
 ```
 
-Logs:
+<details>
+  <summary>Logs</summary>
+
 ```text
 2024-11-02 14:10:27,901 [INFO] botocore.credentials: Found credentials in environment variables.
 2024-11-02 14:10:28,028 [INFO] ripley: CREATE DATABASE IF NOT EXISTS maintenance
@@ -230,5 +243,74 @@ SETTINGS {}
 SETTINGS {}
 2024-11-02 14:10:28,076 [INFO] root: maintenance.data_from_s3 records: 1
 ```
+</details>
 
 See: [ClickhouseS3SettingsModel](https://github.com/d-ganchar/ripley/blob/main/ripley/clickhouse_models/s3_settings.py)
+
+### Insert from remote
+
+In some cases we have small tables and we just need to copy them or add data from a remote server:
+
+```python
+from ripley.clickhouse_models.remote_settings import ClickhouseRemoteSettingsModel as RemoteSettings
+
+# init structure
+structure = {
+    'legacy_example': ['fixed_products', 'fixed_tickets'],
+    'legacy_example2': ['reports', 'issues'],
+}
+
+for remote_db, tables in structure.items():
+    clickhouse.exec(f'DROP DATABASE IF EXISTS {remote_db}')
+    clickhouse.exec(f'CREATE DATABASE {remote_db}')
+
+    for table in tables:
+        clickhouse.exec(f'DROP TABLE IF EXISTS copy_{table}')
+        clickhouse.exec(f"""CREATE OR REPLACE TABLE {remote_db}.{table} (
+              value String,
+              day Date
+            )
+            ENGINE MergeTree() ORDER BY day AS (SELECT '{remote_db} - {table}', '2024-01-01')
+        """)
+
+# copy tables
+settings = RemoteSettings('localhost:9000', user='default', password='')
+for from_db, table_names in structure.items():
+    settings.db = from_db
+    for table_name in table_names:
+        settings.table = table_name
+        # skip create_table if you need only insert
+        clickhouse.insert_from_remote(settings, table=f'copy_{table_name}', create_table=True)
+```
+
+<details>
+  <summary>Logs</summary>
+
+```text
+2024-11-04 15:29:38,163 [INFO] ripley: create table "default.copy_fixed_products" from remote table "legacy_example.fixed_products", host: localhost:9000
+2024-11-04 15:29:38,176 [INFO] ripley: CREATE TABLE default.copy_fixed_products (`value` String, `day` Date) ENGINE = MergeTree ORDER BY day SETTINGS index_granularity = 8192
+2024-11-04 15:29:38,181 [INFO] ripley: INSERT INTO default.copy_fixed_products SELECT * FROM remote('localhost:9000', legacy_example, fixed_products, '*', '*')
+SETTINGS {}
+2024-11-04 15:29:38,185 [INFO] ripley: create table "default.copy_fixed_tickets" from remote table "legacy_example.fixed_tickets", host: localhost:9000
+2024-11-04 15:29:38,189 [INFO] ripley: CREATE TABLE default.copy_fixed_tickets (`value` String, `day` Date) ENGINE = MergeTree ORDER BY day SETTINGS index_granularity = 8192
+2024-11-04 15:29:38,193 [INFO] ripley: INSERT INTO default.copy_fixed_tickets SELECT * FROM remote('localhost:9000', legacy_example, fixed_tickets, '*', '*')
+SETTINGS {}
+2024-11-04 15:29:38,196 [INFO] ripley: create table "default.copy_reports" from remote table "legacy_example2.reports", host: localhost:9000
+2024-11-04 15:29:38,199 [INFO] ripley: CREATE TABLE default.copy_reports (`value` String, `day` Date) ENGINE = MergeTree ORDER BY day SETTINGS index_granularity = 8192
+2024-11-04 15:29:38,206 [INFO] ripley: INSERT INTO default.copy_reports SELECT * FROM remote('localhost:9000', legacy_example2, reports, '*', '*')
+SETTINGS {}
+2024-11-04 15:29:38,218 [INFO] ripley: create table "default.copy_issues" from remote table "legacy_example2.issues", host: localhost:9000
+2024-11-04 15:29:38,232 [INFO] ripley: CREATE TABLE default.copy_issues (`value` String, `day` Date) ENGINE = MergeTree ORDER BY day SETTINGS index_granularity = 8192
+2024-11-04 15:29:38,240 [INFO] ripley: INSERT INTO default.copy_issues SELECT * FROM remote('localhost:9000', legacy_example2, issues, '*', '*')
+SETTINGS {}
+```
+
+</details>
+
+You can use the next `Environment variables` for remote settings:
+
+- `RIPLEY_REMOTE_CLICKHOUSE_ADDRESS`
+- `RIPLEY_REMOTE_CLICKHOUSE_DB`
+- `RIPLEY_REMOTE_CLICKHOUSE_TABLE`
+- `RIPLEY_REMOTE_CLICKHOUSE_USER`
+- `RIPLEY_REMOTE_CLICKHOUSE_PASSWORD`

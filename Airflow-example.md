@@ -122,7 +122,7 @@ exec airflow "$1"
 </details>
 
 Dag example(`dags/ripley_example.py`):
->💡 You can create [a custom Operators](https://airflow.apache.org/docs/apache-airflow/stable/howto/custom-operator.html#creating-a-custom-operator)(such as: `ReplacePartition`, `SyncTableFromS3` etc) and use [op_kwargs](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/operators.html#rendering-fields-as-native-python-objects) + [logical_date](https://airflow.apache.org/docs/apache-airflow/stable/templates-ref.html#templates-reference) for dynamic parameters. You don't have to think about logs or write raw `SQL` statements.
+>💡 You can create [a custom Operators](https://airflow.apache.org/docs/apache-airflow/stable/howto/custom-operator.html#creating-a-custom-operator)(such as: `ReplacePartitions`, `SyncTableFromS3`, `S3Upload` etc) and use [op_kwargs](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/operators.html#rendering-fields-as-native-python-objects) + [logical_date](https://airflow.apache.org/docs/apache-airflow/stable/templates-ref.html#templates-reference) for dynamic parameters. You don't have to think about logs or write raw `SQL` statements.
 
 ```python
 import abc

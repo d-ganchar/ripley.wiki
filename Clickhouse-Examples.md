@@ -105,23 +105,17 @@ clickhouse.rename_table(table=new_table, new_name='events')
 
 ```log
 2024-11-02 13:32:10,189 [INFO] ripley: CREATE DATABASE IF NOT EXISTS maintenance
-SETTINGS {}
 2024-11-02 13:32:10,194 [INFO] ripley: 
 CREATE TABLE maintenance.new_events
 engine = MergeTree
 ORDER BY name
 PARTITION BY day
 AS default.events
-
-SETTINGS {}
 2024-11-02 13:32:10,204 [INFO] ripley: INSERT INTO maintenance.new_events SELECT * FROM default.events
-SETTINGS {}
 2024-11-02 13:32:10,213 [INFO] root: table new_events, partition 2024-01-01
 2024-11-02 13:32:10,213 [INFO] root: table new_events, partition 2025-01-01
 2024-11-02 13:32:10,213 [INFO] ripley: RENAME TABLE default.events TO maintenance.old_events
-SETTINGS {}
 2024-11-02 13:32:10,219 [INFO] ripley: RENAME TABLE maintenance.new_events TO default.events
-SETTINGS {}
 ```
 </details>
 
@@ -156,7 +150,6 @@ logging.info(clickhouse.exec('SELECT * FROM default.events'))
 
 ```text
 2024-11-02 13:34:35,903 [INFO] ripley: ALTER TABLE default.events REPLACE PARTITION '2024-01-01' FROM default.fixed_events
-SETTINGS {}
 2024-11-02 13:34:35,906 [INFO] root: [('NEW_VALUE', datetime.date(2024, 1, 1))]
 ```
 </details>
@@ -229,18 +222,13 @@ logging.info('%s.%s records: %s', new_table.database, new_table.name, new_table.
 ```text
 2024-11-02 14:10:27,901 [INFO] botocore.credentials: Found credentials in environment variables.
 2024-11-02 14:10:28,028 [INFO] ripley: CREATE DATABASE IF NOT EXISTS maintenance
-SETTINGS {}
 2024-11-02 14:10:28,045 [INFO] ripley: INSERT INTO FUNCTION s3('http://localhost:9001/ripley/ripley_s3_test4', '*', '*', 'CSV', 'auto') SELECT * FROM default.calculated_data
-SETTINGS {}
 2024-11-02 14:10:28,055 [INFO] ripley: 
 CREATE TABLE maintenance.data_from_s3
 engine = MergeTree
 ORDER BY day
 AS default.calculated_data
-
-SETTINGS {}
 2024-11-02 14:10:28,065 [INFO] ripley: INSERT INTO maintenance.data_from_s3 SELECT * FROM s3('http://localhost:9001/ripley/ripley_s3_test4', '*', '*', 'CSV', 'auto')
-SETTINGS {}
 2024-11-02 14:10:28,076 [INFO] root: maintenance.data_from_s3 records: 1
 ```
 </details>
@@ -290,19 +278,15 @@ for from_db, table_names in structure.items():
 2024-11-04 15:29:38,163 [INFO] ripley: create table "default.copy_fixed_products" from remote table "legacy_example.fixed_products", host: localhost:9000
 2024-11-04 15:29:38,176 [INFO] ripley: CREATE TABLE default.copy_fixed_products (`value` String, `day` Date) ENGINE = MergeTree ORDER BY day SETTINGS index_granularity = 8192
 2024-11-04 15:29:38,181 [INFO] ripley: INSERT INTO default.copy_fixed_products SELECT * FROM remote('localhost:9000', legacy_example, fixed_products, '*', '*')
-SETTINGS {}
 2024-11-04 15:29:38,185 [INFO] ripley: create table "default.copy_fixed_tickets" from remote table "legacy_example.fixed_tickets", host: localhost:9000
 2024-11-04 15:29:38,189 [INFO] ripley: CREATE TABLE default.copy_fixed_tickets (`value` String, `day` Date) ENGINE = MergeTree ORDER BY day SETTINGS index_granularity = 8192
 2024-11-04 15:29:38,193 [INFO] ripley: INSERT INTO default.copy_fixed_tickets SELECT * FROM remote('localhost:9000', legacy_example, fixed_tickets, '*', '*')
-SETTINGS {}
 2024-11-04 15:29:38,196 [INFO] ripley: create table "default.copy_reports" from remote table "legacy_example2.reports", host: localhost:9000
 2024-11-04 15:29:38,199 [INFO] ripley: CREATE TABLE default.copy_reports (`value` String, `day` Date) ENGINE = MergeTree ORDER BY day SETTINGS index_granularity = 8192
 2024-11-04 15:29:38,206 [INFO] ripley: INSERT INTO default.copy_reports SELECT * FROM remote('localhost:9000', legacy_example2, reports, '*', '*')
-SETTINGS {}
 2024-11-04 15:29:38,218 [INFO] ripley: create table "default.copy_issues" from remote table "legacy_example2.issues", host: localhost:9000
 2024-11-04 15:29:38,232 [INFO] ripley: CREATE TABLE default.copy_issues (`value` String, `day` Date) ENGINE = MergeTree ORDER BY day SETTINGS index_granularity = 8192
 2024-11-04 15:29:38,240 [INFO] ripley: INSERT INTO default.copy_issues SELECT * FROM remote('localhost:9000', legacy_example2, issues, '*', '*')
-SETTINGS {}
 ```
 
 </details>

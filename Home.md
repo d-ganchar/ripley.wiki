@@ -11,4 +11,5 @@ $ pip install clickhouse-driver
 
 See: 
 - [Clickhouse Examples](https://github.com/d-ganchar/ripley/wiki/Clickhouse-Examples)
+- [Clickhouse Resharding Example](https://github.com/d-ganchar/ripley/wiki/Clickhouse-resharding-example)
 - [Airflow Example](https://github.com/d-ganchar/ripley/wiki/Airflow-example)

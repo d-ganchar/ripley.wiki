@@ -168,19 +168,13 @@ Environment Variables:
 - `AWS_SECRET_ACCESS_KEY` - see [s3(path, [aws_access_key_id, aws_secret_access_key,]](https://clickhouse.com/docs/en/integrations/s3)
 
 ```python
-import os
-import boto3
-from ripley.clickhouse_models.s3_settings import ClickhouseS3SettingsModel
-
 os.environ['AWS_ACCESS_KEY_ID'] = 'ripley_key'
 os.environ['AWS_SECRET_ACCESS_KEY'] = 'ripley_secret'
 
 
-def prepare_structure():
-    clickhouse.exec('DROP TABLE IF EXISTS data_from_s3')
-    clickhouse.exec('DROP DATABASE IF EXISTS maintenanace')
-    clickhouse.exec("""CREATE OR REPLACE TABLE default.calculated_data (value String, day Date)
-    ENGINE MergeTree() ORDER BY day AS (SELECT 'field_value', '2024-01-01')""")
+def prepare_structure(table_name: str):
+    clickhouse.exec(f"""CREATE OR REPLACE TABLE {table_name} (value UInt64, name String)
+    ENGINE MergeTree() ORDER BY name""")
 
     aws = boto3.client('s3', endpoint_url='https://localhost:9001', region_name='us-east-1',
                        use_ssl=False, verify=False)
@@ -196,44 +190,58 @@ def prepare_structure():
         aws.delete_bucket(Bucket=bucket_name)
     aws.create_bucket(Bucket='ripley')
 
+s3_bucket = 'ripley'
+table_name = 'from_s3'
+prepare_structure(table_name)
 
-prepare_structure()
-maintenance_db = 'maintenance'
-clickhouse.create_db(maintenance_db)
-table = clickhouse.get_table_by_name('events')
+s3 = boto3.client(
+    's3',
+    endpoint_url='https://localhost:9001',
+    region_name='us-east-1',
+    use_ssl=False,
+    verify=False,
+)
 
-settings = ClickhouseS3SettingsModel(url='http://localhost:9001/ripley/ripley_s3_test4')
-from_table = clickhouse.get_table_by_name('calculated_data')
+s3.put_object(
+    Body="""value,name
+1,example""",
+    Bucket=s3_bucket,
+    Key=table_name,
+    ContentType='text/csv',
+)
 
-# insert to s3
-clickhouse.insert_table_to_s3(table=from_table, s3_settings=settings)
-# create an empty table
-new_table = clickhouse.create_table_as(from_table=from_table, table='data_from_s3', db=maintenance_db)
-# insert from s3
-clickhouse.insert_from_s3(new_table, s3_settings=settings)
+table = clickhouse.get_table_by_name(table_name)
+clickhouse.insert_from_s3(
+    table,
+    s3_settings=ClickhouseS3SettingsModel(url=f'http://localhost:9001/ripley/{table_name}')
+)
 
-new_table = clickhouse.get_table_by_name(new_table.name, new_table.database)
-logging.info('%s.%s records: %s', new_table.database, new_table.name, new_table.total_rows)
+data = clickhouse.exec(f'SELECT * FROM {table_name}')
+logging.info('data from s3: %s', data)
+
+new_file = 'new_file'
+clickhouse.insert_table_to_s3(
+    table=table,
+    s3_settings=ClickhouseS3SettingsModel(url=f'http://localhost:9001/ripley/{new_file}')
+)
+
+response = s3.get_object(Bucket=s3_bucket, Key=new_file)
+contents = response['Body'].read()
+logging.info('file %s, uploaded data %s', new_file, contents)
 ```
 
 <details>
   <summary>Logs</summary>
 
 ```text
-2024-11-02 14:10:27,901 [INFO] botocore.credentials: Found credentials in environment variables.
-2024-11-02 14:10:28,028 [INFO] ripley: CREATE DATABASE IF NOT EXISTS maintenance
-2024-11-02 14:10:28,045 [INFO] ripley: INSERT INTO FUNCTION s3('http://localhost:9001/ripley/ripley_s3_test4', '*', '*', 'CSV', 'auto') SELECT * FROM default.calculated_data
-2024-11-02 14:10:28,055 [INFO] ripley: 
-CREATE TABLE maintenance.data_from_s3
-engine = MergeTree
-ORDER BY day
-AS default.calculated_data
-2024-11-02 14:10:28,065 [INFO] ripley: INSERT INTO maintenance.data_from_s3 SELECT * FROM s3('http://localhost:9001/ripley/ripley_s3_test4', '*', '*', 'CSV', 'auto')
-2024-11-02 14:10:28,076 [INFO] root: maintenance.data_from_s3 records: 1
+2024-11-11 18:12:07,012 [INFO] ripley: INSERT INTO default.from_s3 SELECT "value" AS value, "name" AS name FROM s3('http://localhost:9001/ripley/from_s3', '*', '*', 'CSV', '"value" UInt64,' || '"name" String', 'auto')
+2024-11-11 18:12:07,021 [INFO] root: data from s3: [(1, 'example')]
+2024-11-11 18:12:07,021 [INFO] ripley: INSERT INTO FUNCTION s3('http://localhost:9001/ripley/new_file', '*', '*', 'CSV', 'auto') SELECT * FROM default.from_s3
+2024-11-11 18:12:07,035 [INFO] root: file new_file, uploaded data b'1,"example"\n'
 ```
 </details>
 
-See: [ClickhouseS3SettingsModel](https://github.com/d-ganchar/ripley/blob/main/ripley/clickhouse_models/s3_settings.py)
+You can use [S3SelectSettings](https://github.com/d-ganchar/ripley/blob/0.2.0a0/ripley/clickhouse_models/s3_settings.py#L23) to convert or process fields before insert. See also [ClickhouseS3SettingsModel](https://github.com/d-ganchar/ripley/blob/main/ripley/clickhouse_models/s3_settings.py)
 
 ### Insert from remote
 

@@ -257,7 +257,6 @@ clickhouse.create_db(db_name)
 
 # create replicated, distributed tables and move data by partition
 for table_name in ['events', 'logs']:
-    clickhouse.set_on_cluster('ripley')
     table = clickhouse.get_table_by_name(table_name)
 
     # replicated tables partitioned by day / toDate(datetime)
